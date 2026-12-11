@@ -43,6 +43,10 @@ def test_upload_analyze_uses_checkpoint_and_serves_real_xai(tmp_path: Path, monk
     monkeypatch.setattr(files_route.app, "directory", settings.processed_dir)
     monkeypatch.setattr(files_route.app, "all_directories", [settings.processed_dir])
     monkeypatch.setattr(files_route.app, "config_checked", False)
+    reports_route = next(route for route in app.routes if getattr(route, "name", None) == "reports")
+    monkeypatch.setattr(reports_route.app, "directory", settings.report_dir)
+    monkeypatch.setattr(reports_route.app, "all_directories", [settings.report_dir])
+    monkeypatch.setattr(reports_route.app, "config_checked", False)
 
     with source_path.open("rb") as mri_file, TestClient(app) as client:
         uploaded = client.post("/api/upload", files={"file": ("test_mri.png", mri_file, "image/png")})
@@ -56,9 +60,16 @@ def test_upload_analyze_uses_checkpoint_and_serves_real_xai(tmp_path: Path, monk
         assert result["model"]["checkpoint"] == checkpoint.name
         assert result["model"]["checkpoint_epoch"] == 27
         assert result["model"]["parameter_count"] > 1_000_000
+        assert result["metadata"]["conclusion"]["title"] == "CONCLUSION REPORT"
+        assert "not a clinically validated diagnosis" in result["metadata"]["conclusion"]["final_conclusion"]
         xai = result["metadata"]["xai"]
+        assert xai["status"] == "partial_success"
         assert xai["grad_cam"]["status"] == "success"
         assert xai["input_gradient"]["status"] == "success"
+        assert xai["methods"]["lime"]["status"] == "success"
+        assert xai["methods"]["shap"]["status"] == "success"
+        assert xai["methods"]["counterfactual"]["status"] == "unavailable"
+        assert "anatomy" in xai["methods"]["counterfactual"]["note"]
         ground_truth_path = Path(__file__).resolve().parents[1] / "dataset" / "Masks" / "test_mri_01.png"
         ground_truth = np.asarray(Image.open(ground_truth_path).convert("L")) > 0
         predicted_response = client.get(result["segmentation_url"])
@@ -68,7 +79,7 @@ def test_upload_analyze_uses_checkpoint_and_serves_real_xai(tmp_path: Path, monk
         dice = 2 * intersection / max(int(ground_truth.sum() + predicted_mask.sum()), 1)
         assert dice >= 0.70, f"Ground-truth Dice below acceptance threshold: {dice:.3f}"
         expected_size = (result["image_shape"][1], result["image_shape"][0])
-        for visualization in (xai["grad_cam"], xai["input_gradient"]):
+        for visualization in (xai["grad_cam"], xai["input_gradient"], xai["visualizations"]["lime"], xai["visualizations"]["shap"]):
             for key in ("heatmap_url", "overlay_url"):
                 response = client.get(visualization[key])
                 assert response.status_code == 200
@@ -76,6 +87,12 @@ def test_upload_analyze_uses_checkpoint_and_serves_real_xai(tmp_path: Path, monk
                 assert image.format == "PNG"
                 assert image.size == expected_size
                 assert np.asarray(image).std() > 0
+        for report_format in ("pdf", "docx"):
+            report = client.post(f"/api/reports/{study_id}/{report_format}")
+            assert report.status_code == 200, report.text
+            download = client.get(report.json()["download_url"])
+            assert download.status_code == 200
+            assert len(download.content) > 100
 
 
 def test_missing_checkpoint_fails_without_mock_fallback(tmp_path: Path, monkeypatch):

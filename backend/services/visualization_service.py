@@ -20,6 +20,12 @@ class VisualizationService:
         segmentation = output_dir / f"{study_id}_mask.png"
         Image.fromarray((display_mask.astype(np.uint8) * 255)).save(segmentation)
 
+        boundary = output_dir / f"{study_id}_boundary.png"
+        boundary_rgb = np.dstack([base, base, base])
+        boundary_contours, _ = cv2.findContours(display_mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(boundary_rgb, boundary_contours, -1, (245, 50, 50), 2)
+        Image.fromarray(boundary_rgb).save(boundary)
+
         # 1. Base RGB canvas
         rgb = np.dstack([base, base, base])
         overlay_mask = display_mask.astype(np.uint8)
@@ -74,6 +80,7 @@ class VisualizationService:
         return {
             "original": original,
             "segmentation": segmentation,
+            "boundary": boundary,
             "annotated": annotated_path,
             "crops": crops,
         }

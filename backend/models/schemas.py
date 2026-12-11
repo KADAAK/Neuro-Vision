@@ -66,6 +66,7 @@ class AnalysisResult(BaseModel):
     original_image_url: str | None = None
     segmentation_url: str | None = None
     annotated_image_url: str | None = None
+    boundary_image_url: str | None = None
     warnings: list[str] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
 

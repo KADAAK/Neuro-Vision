@@ -22,3 +22,4 @@ def test_annotated_mask_uses_components_that_are_measured(tmp_path: Path):
     assert rendered_mask[10, 10]
     assert not rendered_mask[27, 34]
     assert Image.open(assets["annotated"]).size == (40, 32)
+    assert Image.open(assets["boundary"]).size == (40, 32)

@@ -32,7 +32,7 @@ def test_unet_explanations_use_gradients_and_save_aligned_images(tmp_path: Path)
     assert result["methods"]["heatmap"]["status"] == "success"
     assert result["grad_cam"]["status"] == "success"
     assert result["input_gradient"]["status"] == "success"
-    for name in ("gradcam", "heatmap"):
+    for name in ("gradcam", "input_gradient"):
         for variant in ("heatmap_url", "overlay_url"):
             url = result["visualizations"][name][variant]
             assert url.startswith("/files/")
@@ -48,7 +48,7 @@ def test_unet_explanations_use_gradients_and_save_aligned_images(tmp_path: Path)
 
 def test_mock_model_reports_gradient_methods_unavailable(tmp_path: Path):
     result = XAIService().generate(MockSegmentationModel(), "mock-test", np.zeros((20, 20), dtype=np.uint8), tmp_path, {"annotated": "annotated.png", "segmentation": "mask.png"})
-    for method in ("gradcam", "heatmap"):
+    for method, visual in (("gradcam", "gradcam"), ("heatmap", "input_gradient")):
         assert result["methods"][method]["status"] == "unavailable"
-        assert result["visualizations"][method]["heatmap_url"] is None
-        assert "mock fallback" in result["visualizations"][method]["reason"]
+        assert result["visualizations"][visual]["heatmap_url"] is None
+        assert "differentiable segmentation graph" in result["visualizations"][visual]["reason"]

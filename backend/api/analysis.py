@@ -8,6 +8,7 @@ from backend.services.tumor_analysis_service import TumorAnalysisService
 from backend.services.distance_service import DistanceService
 from backend.services.visualization_service import VisualizationService
 from backend.services.xai_service import XAIService
+from backend.services.conclusion_service import ConclusionService
 from processing.preprocessing import preprocess
 from processing.connected_components import detect_components
 
@@ -28,9 +29,10 @@ def analyze(study_id:str):
     warning="AI-assisted research/prototype output only; it is not a diagnosis and does not replace a radiologist or neurosurgeon." if model_info["status"]=="trained" else "Mock segmentation only; results are not diagnostic."
     warnings=[warning] + ([] if components else ["No segmented regions detected by the segmentation model."])
     warnings.append("Explainable AI outputs are model-attribution aids and are not clinically validated.")
-    result=AnalysisResult(study_id=study_id,tumor_count=len(tumors),tumors=tumors,pairwise_analysis=pairs,model=model_info,image_shape=list(prepared.array.shape),voxel_spacing=list(prepared.spacing) if prepared.spacing else None,original_image_url=base+visual["original"].name,segmentation_url=base+visual["segmentation"].name,annotated_image_url=base+visual["annotated"].name,warnings=warnings,metadata={"xai":xai})
+    conclusion=ConclusionService().build([tumor.model_dump() for tumor in tumors],model_info,xai,warnings)
+    result=AnalysisResult(study_id=study_id,tumor_count=len(tumors),tumors=tumors,pairwise_analysis=pairs,model=model_info,image_shape=list(prepared.array.shape),voxel_spacing=list(prepared.spacing) if prepared.spacing else None,original_image_url=base+visual["original"].name,segmentation_url=base+visual["segmentation"].name,annotated_image_url=base+visual["annotated"].name,boundary_image_url=base+visual["boundary"].name,warnings=warnings,metadata={"xai":xai,"conclusion":conclusion})
     payload=result.model_dump(); payload["metadata"]["assets"]={k:[p.name for p in v] if isinstance(v,list) else v.name for k,v in visual.items()}
-    payload["metadata"]["assets"].update({key: value.rsplit("/",1)[-1] for key,value in xai["images"].items() if key in {"gradcam","heatmap","gradcam_heatmap","gradcam_overlay","heatmap_heatmap","heatmap_overlay"}})
+    payload["metadata"]["assets"].update({key: value.rsplit("/",1)[-1] for key,value in xai["images"].items() if key in {"gradcam","heatmap","gradcam_heatmap","gradcam_overlay","heatmap_heatmap","heatmap_overlay","lime","lime_heatmap","shap","shap_heatmap"} and value})
     save_study(study_id,study["filename"],payload)
     return result
 

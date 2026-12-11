@@ -150,86 +150,185 @@ function show(d) {
   resultsSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
   el('count').textContent = d.tumor_count;
-  el('model').textContent = `${d.model.name} ${d.model.version}`;
-  el('annotated').src = d.annotated_image_url;
+  el('model').textContent = `${d.model.name} ${d.model.version}${d.model.checkpoint ? ` ? ${d.model.checkpoint}` : ''}`;
 
   const xai = d.metadata?.xai || {};
   const images = xai.images || {};
-  el('xai-original').src = d.original_image_url || '';
-  el('xai-segmentation').src = images.segmentation || d.annotated_image_url || '';
-  for (const method of ['gradcam', 'heatmap']) {
-    const image = el(`xai-${method}`);
-    const note = el(`xai-${method}-note`);
-    image.hidden = !images[method];
-    if (images[method]) image.src = images[method];
-    note.textContent = xai.methods?.[method]?.note || 'Unavailable for the active model.';
+  const methods = xai.methods || {};
+  const visuals = xai.visualizations || {};
+  el('xai-overall-status').textContent = `Explanation generation: ${xai.status || 'unavailable'}. Method statuses and reasons are listed below.`;
+  setResultImage('xai-original', d.original_image_url, 'Original MRI image was not returned.', 'xai-original-note');
+  setResultImage('annotated', d.annotated_image_url, 'Annotated MRI image was not returned.', 'annotated-note');
+  setResultImage('xai-segmentation', d.segmentation_url || images.segmentation, 'Segmentation mask was not returned.', 'xai-segmentation-note');
+  setResultImage('boundary-image', d.boundary_image_url || images.boundary, 'Boundary visualization was not returned.', 'boundary-image-note');
+
+  for (const [method, visualKey] of [['gradcam', 'gradcam'], ['heatmap', 'input_gradient'], ['lime', 'lime'], ['shap', 'shap']]) {
+    const noteId = `xai-${method}-note`;
+    const detail = methods[method] || {};
+    const visualization = visuals[visualKey] || {};
+    setResultImage(`xai-${method}`, visualization.overlay_url || images[method],
+      detail.note || visualization.reason || `${method} was not generated.`, noteId);
   }
-  const gradcamMap = el('xai-gradcam-map');
-  const inputGradientMap = el('xai-input-gradient-map');
-  gradcamMap.hidden = !images.gradcam_heatmap;
-  inputGradientMap.hidden = !images.heatmap_heatmap;
-  if (images.gradcam_heatmap) gradcamMap.src = images.gradcam_heatmap;
-  if (images.heatmap_heatmap) inputGradientMap.src = images.heatmap_heatmap;
-  const methodLabels = { segmentation: 'Segmentation explanation', gradcam: 'Grad-CAM', heatmap: 'AI heatmap', shap: 'SHAP feature importance', lime: 'LIME explanation', counterfactual: 'Prediction alternatives' };
+
+  const methodLabels = { segmentation: 'Segmentation', gradcam: 'Grad-CAM', heatmap: 'Input Gradient', lime: 'LIME', shap: 'SHAP', counterfactual: 'Prediction Alternatives' };
   const statusList = el('xai-method-status');
   statusList.replaceChildren();
   for (const [key, label] of Object.entries(methodLabels)) {
-    const method = xai.methods?.[key] || { available: false, note: 'Not returned by this analysis.' };
+    const method = methods[key] || { available: false, status: 'unavailable', note: 'No status was returned by the analysis API.' };
     const item = document.createElement('div');
-    item.className = `xai-method ${method.available ? 'is-available' : 'is-unavailable'}`;
     const title = document.createElement('strong');
-    title.textContent = `${label} · ${method.available ? 'Available' : 'Unavailable'}`;
+    const state = method.status || (method.available ? 'success' : 'unavailable');
+    item.className = `xai-method ${state === 'success' ? 'is-available' : state === 'error' ? 'is-error' : 'is-unavailable'}`;
+    title.textContent = `${label} ? ${state.replaceAll('_', ' ')}`;
     const description = document.createElement('span');
-    description.textContent = method.note;
+    description.textContent = method.note || 'No technical reason was returned.';
     item.append(title, description);
     statusList.append(item);
   }
-  el('xai-limitations').textContent = `${xai.limitations || 'No calibrated confidence or uncertainty estimate is available.'} Confidence: not reported.`;
-  
-  const bar = el('metric-bar-lesions');
-  if (bar) {
-    const widthPct = Math.min(100, Math.max(15, d.tumor_count * 30));
-    bar.style.width = `${widthPct}%`;
-  }
+  el('xai-limitations').textContent = xai.limitations || 'No additional model limitations were returned.';
+  el('xai-counterfactual-note').textContent = methods.counterfactual?.note || 'No prediction alternative was generated.';
+  renderSegmentationExplanation(d, methods.segmentation || {});
+  renderReliability(d, xai);
+  renderConclusion(d.metadata?.conclusion || {});
 
+  const bar = el('metric-bar-lesions');
+  if (bar) bar.style.width = `${Math.min(100, Math.max(15, d.tumor_count * 30))}%`;
   el('warning').textContent = d.warnings && d.warnings.length ? d.warnings.join(' ') : '';
 
   const tumorRows = d.tumors.map(t => `
     <tr>
       <td><strong>${t.tumor_id}</strong></td>
       <td>${t.area_pixels.toLocaleString()}</td>
-      <td>${t.width_pixels} × ${t.height_pixels}</td>
+      <td>${t.width_pixels} ? ${t.height_pixels}</td>
       <td>${t.max_diameter_pixels.toFixed(1)} px</td>
       <td>(${t.centroid.map(v => v.toFixed(1)).join(', ')})</td>
     </tr>
-  `).join('') || '<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No abnormal hyperintense regions identified.</td></tr>';
+  `).join('') || '<tr><td colspan="5" style="text-align:center;color:#64748b;">No retained foreground components were predicted. This does not rule out disease.</td></tr>';
   el('tumors').querySelector('tbody').innerHTML = tumorRows;
 
   const pairRows = d.pairwise_analysis.map(p => `
     <tr>
-      <td><strong>${p.tumor_a} ↔ ${p.tumor_b}</strong></td>
+      <td><strong>${p.tumor_a} ? ${p.tumor_b}</strong></td>
       <td>${p.centroid_distance_pixels.toFixed(1)} px</td>
       <td>${p.boundary_distance_pixels.toFixed(1)} px</td>
       <td><span class="badge-pill">${p.relative_position}</span></td>
     </tr>
-  `).join('') || '<tr><td colspan="4" style="text-align:center;color:#94a3b8;">Single lesion focus — pairwise analysis not required.</td></tr>';
+  `).join('') || '<tr><td colspan="4" style="text-align:center;color:#64748b;">Single component or no component; pairwise analysis is not applicable.</td></tr>';
   el('pairs').querySelector('tbody').innerHTML = pairRows;
 }
 
-// PDF Summary Report
-el('pdf').onclick = async () => {
+function setResultImage(imageId, url, message, noteId = null) {
+  const image = el(imageId);
+  if (!image) return;
+  const note = noteId ? el(noteId) : null;
+  image.onerror = () => {
+    image.hidden = true;
+    if (note) {
+      note.hidden = false;
+      note.textContent = `Image could not be loaded from the analysis response: ${url}`;
+    }
+  };
+  image.hidden = !url;
+  image.removeAttribute('src');
+  if (url) {
+    if (note) note.hidden = true;
+    image.src = url;
+  } else if (note) {
+    note.hidden = false;
+    note.textContent = message;
+  }
+}
+
+function renderSegmentationExplanation(result, method) {
+  el('segmentation-explanation-note').textContent = method.note || 'No segmentation explanation was returned.';
+  const container = el('segmentation-component-explanations');
+  container.replaceChildren();
+  for (const tumor of result.tumors || []) {
+    const card = document.createElement('article');
+    card.className = 'component-explanation';
+    const title = document.createElement('strong');
+    title.textContent = `${tumor.tumor_id} ? predicted component`;
+    const details = document.createElement('p');
+    const centroid = (tumor.centroid || []).map(value => Number(value).toFixed(1)).join(', ');
+    details.textContent = `Area ${Number(tumor.area_pixels).toLocaleString()} px?; bounding dimensions ${tumor.width_pixels} ? ${tumor.height_pixels} px; maximum Feret diameter ${Number(tumor.max_diameter_pixels).toFixed(1)} px; centroid (row, column) (${centroid}).`;
+    card.append(title, details);
+    container.append(card);
+  }
+  if (!(result.tumors || []).length) {
+    const message = document.createElement('p');
+    message.className = 'component-explanation';
+    message.textContent = 'No retained connected components were returned by segmentation.';
+    container.append(message);
+  }
+}
+
+function renderReliability(result, xai) {
+  const list = el('model-reliability-details');
+  list.replaceChildren();
+  const model = result.model || {};
+  const metrics = model.validation_metrics || {};
+  const details = [
+    `Active model: ${model.name || 'unknown'} v${model.version || 'unknown'} (${model.status || 'unknown'}).`,
+    `Weights: ${model.checkpoint || 'not reported'}${model.checkpoint_epoch != null ? `, epoch ${model.checkpoint_epoch}` : ''}.`,
+    model.parameter_count ? `Loaded parameter count: ${Number(model.parameter_count).toLocaleString()}.` : 'Loaded parameter count: not reported.',
+    Object.keys(metrics).length ? `Checkpoint validation metrics: ${Object.entries(metrics).map(([key, value]) => `${key} ${Number(value).toFixed(3)}`).join(', ')}. These are not per-scan confidence.` : 'Checkpoint validation metrics were not returned.',
+    xai.confidence == null ? 'Per-scan calibrated confidence and uncertainty are not available.' : `Reported confidence: ${xai.confidence}.`,
+    ...(xai.limitations ? [xai.limitations] : []),
+  ];
+  for (const text of details) {
+    const item = document.createElement('p');
+    item.className = 'reliability-item';
+    item.textContent = text;
+    list.append(item);
+  }
+}
+
+function renderConclusion(conclusion) {
+  const container = el('conclusion-report-content');
+  container.replaceChildren();
+  const appendSection = (heading, content, asList = false) => {
+    const title = document.createElement('h3');
+    title.textContent = heading;
+    container.append(title);
+    if (asList) {
+      const list = document.createElement('ul');
+      for (const line of content || []) {
+        const item = document.createElement('li');
+        item.textContent = typeof line === 'string' ? line : `${line.method}: ${line.status}. ${line.note || ''}`;
+        list.append(item);
+      }
+      container.append(list);
+    } else {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = content || 'No summary was returned.';
+      if (heading === 'Final Conclusion') paragraph.className = 'conclusion-final';
+      container.append(paragraph);
+    }
+  };
+  appendSection('Analysis Summary', conclusion.analysis_summary);
+  appendSection('Segmentation Findings', conclusion.segmentation_findings, true);
+  appendSection('Measurement Method', conclusion.measurement_method);
+  appendSection('Explainable AI Summary', conclusion.xai_summary, true);
+  appendSection('Model Reliability and Limitations', conclusion.model_reliability, true);
+  appendSection('Final Conclusion', conclusion.final_conclusion);
+}
+
+// Technical report exports
+async function downloadAnalysisReport(format) {
   if (!studyId) return;
-  status('Generating radiology summary PDF…', 'active');
+  status(`Generating ${format.toUpperCase()} analysis report?`, 'active');
   try {
-    const r = await fetch(`/api/reports/${studyId}/pdf`, { method: 'POST' });
+    const r = await fetch(`/api/reports/${studyId}/${format}`, { method: 'POST' });
     const d = await r.json();
     if (!r.ok) return status(`Report failed: ${d.detail}`, 'error');
     window.open(d.download_url, '_blank');
-    status('Radiology summary PDF ready for download.', 'complete');
+    status(`${format.toUpperCase()} analysis report ready for download.`, 'complete');
   } catch (e) {
     status(`Report error: ${e.message}`, 'error');
   }
-};
+}
+el('pdf').onclick = () => downloadAnalysisReport('pdf');
+el('docx').onclick = () => downloadAnalysisReport('docx');
 
 // Doctor's Report PDF
 el('doctor-report').onclick = async () => {
