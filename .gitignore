@@ -12,6 +12,7 @@ data/reports/*
 !data/reports/.gitkeep
 data/*.db
 ml/checkpoints/*.pth
+!ml/checkpoints/brain_tumor_root_dataset_best.pth
 ml/outputs/*
 !ml/outputs/.gitkeep
 

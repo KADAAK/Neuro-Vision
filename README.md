@@ -214,7 +214,7 @@ erDiagram
 ### ✅ What is Currently Working
 
 - [x] **File Ingestion & Validation**: Multi-format image and NIfTI file upload with automatic folder resolution and UUID generation.
-- [x] **Segmentation Engine**: U-Net inference pipeline with automated fallback to mock spatial algorithm when checkpoints are unconfigured.
+- [x] **Segmentation Engine**: U-Net inference loads the repository checkpoint by default and fails clearly if the checkpoint is missing or incompatible; mock segmentation is not used for analysis.
 - [x] **Morphometric Extraction**: Real-time cross-sectional area, diameter, centroid, and bounding box computation for all detected tumors.
 - [x] **Pairwise Spatial Computation**: Multi-lesion distance matrices and relative vector positioning.
 - [x] **Clinical Doctor's Report PDF**: Fully formatted medical document with original scan, annotated scan, clinical narrative, patient precautions/diet guidelines, and consultant signature (with strict page-break prevention).

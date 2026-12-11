@@ -102,6 +102,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size",  type=int,   default=None, help="Batch size per step (default: 4).")
     parser.add_argument("--lr",          type=float, default=None, help="Initial learning rate (default: 0.001).")
     parser.add_argument("--base-ch",     type=int,   default=None, help="U-Net base channel count (default: 32).")
+    parser.add_argument("--checkpoint-name", type=str, default="brain_tumor_unet_best.pth", help="Checkpoint filename under ml/checkpoints (allows isolated training runs).")
     parser.add_argument(
         "--loss", type=str, choices=["dice", "bce", "bce_dice"], default=None,
         help="Loss function. 'bce_dice' is the combined default."
@@ -363,7 +364,7 @@ def main() -> None:
     optimizer = AdamW(model.parameters(),
                       lr=config.learning_rate, weight_decay=config.weight_decay)
     scheduler = ReduceLROnPlateau(optimizer, mode="max", patience=3,
-                                  factor=0.5, verbose=True)
+                                  factor=0.5)
 
     # --------------------------------------------------------------------------
     # SECTION 7 - Training loop with early stopping and model checkpointing
@@ -385,7 +386,10 @@ def main() -> None:
 
     best_val_dice = -1.0
     stale_epochs  = 0
-    best_path     = config.checkpoint_dir / "brain_tumor_unet_best.pth"
+    checkpoint_name = Path(args.checkpoint_name).name
+    if not checkpoint_name.endswith(".pth"):
+        raise ValueError("--checkpoint-name must end in .pth")
+    best_path     = config.checkpoint_dir / checkpoint_name
 
     history: dict[str, list] = {
         "epoch": [],

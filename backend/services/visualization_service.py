@@ -9,15 +9,20 @@ class VisualizationService:
     def generate(self, study_id: str, image, mask, components, output_dir: Path) -> dict:
         output_dir.mkdir(parents=True, exist_ok=True)
         base = normalize_uint8(image)
+        # Keep the displayed mask consistent with the components used for tumor
+        # counts and measurements; raw one-off pixels are not outlined as lesions.
+        display_mask = np.zeros(np.asarray(mask).shape, dtype=bool)
+        for component in components:
+            display_mask |= np.asarray(component.mask, dtype=bool)
         original = output_dir / f"{study_id}_original.png"
         Image.fromarray(base).save(original)
 
         segmentation = output_dir / f"{study_id}_mask.png"
-        Image.fromarray((mask.astype(np.uint8) * 255)).save(segmentation)
+        Image.fromarray((display_mask.astype(np.uint8) * 255)).save(segmentation)
 
         # 1. Base RGB canvas
         rgb = np.dstack([base, base, base])
-        overlay_mask = (mask > 0).astype(np.uint8)
+        overlay_mask = display_mask.astype(np.uint8)
 
         # 2. Semi-transparent red highlight fill inside tumor (matches Reference Image 2)
         color_fill = np.zeros_like(rgb)

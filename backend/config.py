@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     prediction_dir: Path = ROOT_DIR / "data" / "predictions"
     report_dir: Path = ROOT_DIR / "data" / "reports"
     database_path: Path = ROOT_DIR / "data" / "brain_tumor_ai.db"
-    model_path: str = ""
+    model_path: str = str(ROOT_DIR / "ml" / "checkpoints" / "brain_tumor_root_dataset_best.pth")
     max_upload_size: int = 25 * 1024 * 1024
     allowed_extensions: set[str] = {".png", ".jpg", ".jpeg", ".nii", ".nii.gz"}
     model_config = SettingsConfigDict(env_file=ROOT_DIR / ".env", extra="ignore")

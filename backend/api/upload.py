@@ -12,4 +12,4 @@ async def upload_mri(file: UploadFile = File(...)):
     content=await file.read(); validate_upload(file,len(content)); study_id=uuid4().hex
     filename=f"{study_id}{suffix_for(file.filename)}"; (settings.upload_dir/filename).write_bytes(content)
     save_study(study_id,filename)
-    return UploadResponse(study_id=study_id,filename=file.filename or filename,content_type=file.content_type,message="Upload stored. Ready for AI-assisted mock analysis.")
+    return UploadResponse(study_id=study_id,filename=file.filename or filename,content_type=file.content_type,message="Upload stored. Ready for automated segmentation and explainability analysis.")

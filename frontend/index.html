@@ -138,6 +138,18 @@
       </div>
     </section>
 
+    <section class="card xai-intro" aria-labelledby="xai-intro-title">
+      <div class="xai-intro-heading">
+        <div><span class="xai-kicker">BUILT INTO MRI ANALYSIS</span><h2 id="xai-intro-title">Explainable AI Powered Analysis</h2></div>
+        <p>Explanations are generated automatically with analysis when the active model supports them.</p>
+      </div>
+      <ul class="xai-capabilities">
+        <li>Grad-CAM Visualization</li><li>AI Heatmap Analysis</li><li>Tumor Segmentation Explanation</li>
+        <li>SHAP Feature Importance</li><li>LIME Explanations</li><li>Prediction Alternatives / Counterfactual Explanations</li>
+        <li>Automated Explainable AI Reports</li>
+      </ul>
+    </section>
+
     <!-- Results Section (Reveals upon analysis) -->
     <section id="results" class="results-section" hidden>
       <!-- Metric Cards Header -->
@@ -181,6 +193,20 @@
           </div>
         </div>
       </div>
+
+      <section class="card xai-results" aria-labelledby="xai-results-title">
+        <div class="card-header-simple"><h2 id="xai-results-title">Explainable AI Analysis</h2><p class="table-desc">Attribution maps explain model behavior; they are separate from the predicted segmentation.</p></div>
+        <div class="xai-image-grid">
+          <article class="xai-image-card"><h3>Original MRI</h3><div class="image-wrapper"><img id="xai-original" alt="Original MRI used for analysis"></div></article>
+          <article class="xai-image-card"><h3>Predicted tumor boundary</h3><div class="image-wrapper"><img id="xai-segmentation" alt="Predicted segmentation boundary overlay"></div></article>
+          <article class="xai-image-card"><h3>Grad-CAM</h3><div class="image-wrapper"><img id="xai-gradcam" alt="Grad-CAM attribution overlay" hidden><p id="xai-gradcam-note" class="xai-note"></p></div></article>
+          <article class="xai-image-card"><h3>AI input-gradient heatmap</h3><div class="image-wrapper"><img id="xai-heatmap" alt="Input-gradient attribution overlay" hidden><p id="xai-heatmap-note" class="xai-note"></p></div></article>
+          <article class="xai-image-card"><h3>Grad-CAM Heatmap</h3><div class="image-wrapper"><img id="xai-gradcam-map" alt="Grad-CAM heatmap" hidden></div></article>
+          <article class="xai-image-card"><h3>Input Gradient Heatmap</h3><div class="image-wrapper"><img id="xai-input-gradient-map" alt="Input gradient heatmap" hidden></div></article>
+        </div>
+        <div id="xai-method-status" class="xai-method-status" aria-live="polite"></div>
+        <p id="xai-limitations" class="xai-limitations"></p>
+      </section>
 
       <!-- Main Two-Column Layout -->
       <div class="results-grid">

@@ -6,6 +6,9 @@ from fastapi.testclient import TestClient
 from PIL import Image
 
 from backend.main import app
+from backend.services.segmentation_service import SegmentationService
+import backend.services.segmentation_service as segmentation_service
+from ml.inference.predictor import MockSegmentationModel
 
 
 def synthetic_mri() -> bytes:
@@ -18,7 +21,10 @@ def synthetic_mri() -> bytes:
     return buffer.getvalue()
 
 
-def test_complete_mock_analysis_and_reporting_workflow():
+def test_explicit_mock_analysis_and_reporting_workflow(monkeypatch):
+    # This legacy deterministic test opts into the mock explicitly. Production service
+    # initialization defaults to the trained checkpoint and never falls back silently.
+    monkeypatch.setattr(segmentation_service, "_service", SegmentationService(MockSegmentationModel()))
     with TestClient(app) as client:
         upload = client.post(
             "/api/upload",

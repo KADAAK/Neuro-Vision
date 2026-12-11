@@ -44,14 +44,14 @@ Expected output each epoch: Train Loss, Val Loss, Val Dice, and Val IoU. Use a l
 ## 6. Evaluation
 
 ```powershell
-python -m ml.test --checkpoint ml/checkpoints/brain_tumor_unet_best.pth
+python -m ml.test --checkpoint ml/checkpoints/brain_tumor_root_dataset_best.pth --dataset-dir dataset
 ```
 
 This evaluates only the held-out test split and saves metrics and visual comparisons.
 
 ## 7. Best model and artefacts
 
-The best validation Dice model is saved as `checkpoints/brain_tumor_unet_best.pth`. History/configuration/splits and graphs go to `outputs/`.
+The best validation Dice model for this repository's root MRI dataset is saved as `checkpoints/brain_tumor_root_dataset_best.pth`. History/configuration/splits and graphs go to `outputs/`.
 
 ## 8. New MRI prediction
 
@@ -63,7 +63,15 @@ It writes a mask, boundary overlay, individual tumor measurements, and inter-tum
 
 ## 9. Backend connection
 
-Set `MODEL_PATH=ml/checkpoints/brain_tumor_unet_best.pth` in the project `.env`. FastAPI will call `inference/predictor.py`; with no path, it retains mock mode.
+The backend automatically loads the repository checkpoint at `ml/checkpoints/brain_tumor_root_dataset_best.pth`. To use another compatible checkpoint, set `MODEL_PATH` in the project `.env`. Missing, corrupt, and architecture-incompatible checkpoints now fail with an explicit error; they are never silently replaced by mock segmentation.
+
+To train with this repository's root `dataset/Images` and `dataset/Masks` pairs and write a fresh checkpoint to `ml/checkpoints/brain_tumor_unet_best.pth`, run from the project root:
+
+```powershell
+python train_unet.py --dataset-dir dataset --epochs 50 --batch-size 4 --base-ch 16 --checkpoint-name brain_tumor_root_dataset_best.pth --loss bce_dice
+```
+
+Training overwrites the best-checkpoint file, so evaluate the new checkpoint before using it for analysis.
 
 ## 10. Full application
 

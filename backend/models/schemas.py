@@ -48,7 +48,11 @@ class PairwiseResult(BaseModel):
 class ModelInfo(BaseModel):
     name: str = "mock"
     version: str = "0.1"
-    status: Literal["mock", "loaded", "unavailable"] = "mock"
+    status: Literal["mock", "loaded", "trained", "unavailable"] = "mock"
+    checkpoint: str | None = None
+    checkpoint_epoch: int | None = None
+    parameter_count: int | None = None
+    validation_metrics: dict[str, float] = Field(default_factory=dict)
 
 
 class AnalysisResult(BaseModel):

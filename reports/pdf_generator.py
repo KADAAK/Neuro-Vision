@@ -19,8 +19,15 @@ def generate_pdf(result: dict, assets: dict, destination: Path) -> Path:
     styles=getSampleStyleSheet(); story=[]
     story += [Spacer(1,1.5*inch), Paragraph("NeuroVisionAssisted Brain MRI Analysis", styles["Title"]), Spacer(1,0.3*inch), Paragraph(f"Study ID: {result['study_id']}", styles["Heading2"]), Spacer(1,0.3*inch), Paragraph(DISCLAIMER, styles["BodyText"]), PageBreak()]
     story += [Paragraph("Study Information", styles["Heading1"]), Paragraph(f"Detected segmented regions: {result['tumor_count']}", styles["BodyText"])]
-    for label in ("original", "annotated"):
+    for label in ("original", "segmentation", "annotated", "gradcam_heatmap", "gradcam_overlay", "heatmap_heatmap", "heatmap_overlay"):
         if assets.get(label): story += [Spacer(1,8), Image(str(assets[label]), width=5.5*inch, height=5.5*inch)]
+    story += [Paragraph("Explainable AI", styles["Heading1"])]
+    xai=result.get("metadata",{}).get("xai",{})
+    story.append(Paragraph("Grad-CAM weights spatial feature activations by gradients of the predicted tumor segmentation logits. Input Gradient shows pixel-level absolute input gradients for those logits. Neither map is a tumor mask.", styles["BodyText"]))
+    for name, explanation in xai.get("methods",{}).items():
+        story.append(Paragraph(f"{name.upper()}: {'Available' if explanation.get('available') else 'Unavailable'}. {explanation.get('note','')}",styles["BodyText"]))
+    if xai.get("limitations"):
+        story.append(Paragraph(xai["limitations"],styles["BodyText"]))
     story += [Paragraph("Tumor Summary", styles["Heading1"])]
     rows=[["ID","Area (px)","Max diameter (px)","Centroid"]]+[[t["tumor_id"],str(t["area_pixels"]),f"{t['max_diameter_pixels']:.1f}",str([round(x,1) for x in t["centroid"]])] for t in result["tumors"]]
     story.append(_table(rows))
@@ -48,5 +55,5 @@ def generate_pdf(result: dict, assets: dict, destination: Path) -> Path:
             ("LINEBELOW", (0, 0), (-1, -1), 0.5, colors.HexColor("#CFD8DC"))
         ]))
         story.append(KeepTogether([tbl, Spacer(1, 4)]))
-    story += [PageBreak(),Paragraph("Model and Limitations",styles["Heading1"]),Paragraph(f"Model: {result['model']['name']} v{result['model']['version']}. Segmentation metrics: placeholder pending validation with a trained model.",styles["BodyText"]),Spacer(1,8),Paragraph("Supportive health information placeholder: discuss findings and any concerns with a qualified clinician. Specialist information placeholder: neuroradiology/neurosurgery review may be appropriate at the treating team's discretion.",styles["BodyText"])]
+    story += [PageBreak(),Paragraph("Model and Limitations",styles["Heading1"]),Paragraph(f"Model: {result['model']['name']} v{result['model']['version']} ({result['model'].get('status','unknown')}). No calibrated confidence or uncertainty estimate is available.",styles["BodyText"]),Spacer(1,8),Paragraph("This is an AI-assisted research/prototype output. Segmentation and attribution maps require review by a qualified radiologist and are not clinically validated.",styles["BodyText"])]
     SimpleDocTemplate(str(destination),pagesize=A4).build(story); return destination

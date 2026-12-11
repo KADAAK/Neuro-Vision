@@ -7,8 +7,16 @@ from reports.pdf_generator import DISCLAIMER
 def generate_docx(result: dict, assets: dict, destination: Path) -> Path:
     doc=Document(); doc.add_heading("NeuroVisionAssisted Brain MRI Analysis",0); doc.add_paragraph(f"Study ID: {result['study_id']}"); doc.add_paragraph(DISCLAIMER)
     doc.add_heading("Study Information",1); doc.add_paragraph(f"Detected segmented regions: {result['tumor_count']}")
-    for label in ("original","annotated"):
+    for label in ("original","segmentation","annotated","gradcam_heatmap","gradcam_overlay","heatmap_heatmap","heatmap_overlay"):
         if assets.get(label): doc.add_picture(str(assets[label]),width=Inches(5.5))
+    doc.add_heading("Explainable AI",1)
+    xai=result.get("metadata",{}).get("xai",{})
+    doc.add_paragraph("Grad-CAM weights spatial feature activations by gradients of the predicted tumor segmentation logits. Input Gradient shows pixel-level absolute input gradients for those logits. Neither map is a tumor mask.")
+    for name, explanation in xai.get("methods",{}).items():
+        state="Available" if explanation.get("available") else "Unavailable"
+        doc.add_paragraph(f"{name.upper()}: {state}. {explanation.get('note','')}")
+    if xai.get("limitations"):
+        doc.add_paragraph(xai["limitations"])
     doc.add_heading("Tumor Summary",1); table=doc.add_table(rows=1, cols=4); table.style="Light Shading Accent 1"
     for cell,text in zip(table.rows[0].cells,["ID","Area (px)","Max diameter (px)","Centroid"]): cell.text=text
     for t in result["tumors"]:
@@ -39,6 +47,6 @@ def generate_docx(result: dict, assets: dict, destination: Path) -> Path:
         p.add_run(f"Bounding box: {t['bbox']}\n")
         p.add_run(f"Equivalent radius: {t['equivalent_radius_pixels']:.1f} pixels")
         doc.add_paragraph()
-    doc.add_heading("Model and Limitations",1); doc.add_paragraph(f"Model: {result['model']['name']} v{result['model']['version']}. Segmentation metrics are placeholders pending validation.")
-    doc.add_paragraph("Supportive health-information and specialist-information placeholders: consult a qualified medical professional for interpretation and next steps.")
+    doc.add_heading("Model and Limitations",1); doc.add_paragraph(f"Model: {result['model']['name']} v{result['model']['version']} ({result['model'].get('status','unknown')}). No calibrated confidence or uncertainty estimate is available.")
+    doc.add_paragraph("This is an AI-assisted research/prototype output. Segmentation and attribution maps require review by a qualified radiologist and are not clinically validated.")
     doc.save(destination); return destination

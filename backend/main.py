@@ -26,8 +26,8 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 @app.get("/api/health",tags=["system"])
 def health():
-    from backend.services.segmentation_service import SegmentationService
-    return {"status":"ok","service":"brain-tumor-ai","model":SegmentationService().model_info}
+    from backend.services.segmentation_service import get_segmentation_service
+    return {"status":"ok","service":"brain-tumor-ai","model":get_segmentation_service().model_info}
 
 app.mount("/files",StaticFiles(directory=settings.processed_dir),name="files")
 app.mount("/reports",StaticFiles(directory=settings.report_dir),name="reports")

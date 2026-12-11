@@ -5,7 +5,7 @@ const el = id => document.getElementById(id);
 // Status indicator updater with visual state flags
 const status = (message, state = 'default') => {
   const statusEl = el('status');
-  const container = statusEl.closest('.status-container');
+  const container = statusEl.closest('.status-box');
   if (statusEl) statusEl.textContent = message;
   
   if (container) {
@@ -152,6 +152,39 @@ function show(d) {
   el('count').textContent = d.tumor_count;
   el('model').textContent = `${d.model.name} ${d.model.version}`;
   el('annotated').src = d.annotated_image_url;
+
+  const xai = d.metadata?.xai || {};
+  const images = xai.images || {};
+  el('xai-original').src = d.original_image_url || '';
+  el('xai-segmentation').src = images.segmentation || d.annotated_image_url || '';
+  for (const method of ['gradcam', 'heatmap']) {
+    const image = el(`xai-${method}`);
+    const note = el(`xai-${method}-note`);
+    image.hidden = !images[method];
+    if (images[method]) image.src = images[method];
+    note.textContent = xai.methods?.[method]?.note || 'Unavailable for the active model.';
+  }
+  const gradcamMap = el('xai-gradcam-map');
+  const inputGradientMap = el('xai-input-gradient-map');
+  gradcamMap.hidden = !images.gradcam_heatmap;
+  inputGradientMap.hidden = !images.heatmap_heatmap;
+  if (images.gradcam_heatmap) gradcamMap.src = images.gradcam_heatmap;
+  if (images.heatmap_heatmap) inputGradientMap.src = images.heatmap_heatmap;
+  const methodLabels = { segmentation: 'Segmentation explanation', gradcam: 'Grad-CAM', heatmap: 'AI heatmap', shap: 'SHAP feature importance', lime: 'LIME explanation', counterfactual: 'Prediction alternatives' };
+  const statusList = el('xai-method-status');
+  statusList.replaceChildren();
+  for (const [key, label] of Object.entries(methodLabels)) {
+    const method = xai.methods?.[key] || { available: false, note: 'Not returned by this analysis.' };
+    const item = document.createElement('div');
+    item.className = `xai-method ${method.available ? 'is-available' : 'is-unavailable'}`;
+    const title = document.createElement('strong');
+    title.textContent = `${label} · ${method.available ? 'Available' : 'Unavailable'}`;
+    const description = document.createElement('span');
+    description.textContent = method.note;
+    item.append(title, description);
+    statusList.append(item);
+  }
+  el('xai-limitations').textContent = `${xai.limitations || 'No calibrated confidence or uncertainty estimate is available.'} Confidence: not reported.`;
   
   const bar = el('metric-bar-lesions');
   if (bar) {
