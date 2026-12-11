@@ -138,7 +138,7 @@
       </div>
     </section>
 
-    <section class="card xai-intro" aria-labelledby="xai-intro-title">
+    <section class="card xai-intro" aria-labelledby="xai-intro-title" hidden>
       <div class="xai-intro-heading">
         <div><span class="xai-kicker">BUILT INTO MRI ANALYSIS</span><h2 id="xai-intro-title">Explainable AI Powered Analysis</h2></div>
         <p>Explanations are generated automatically with analysis when the active model supports them.</p>
@@ -205,12 +205,25 @@
       <section class="card result-section" aria-labelledby="mri-grid-title">
         <div class="card-header-simple"><h2 id="mri-grid-title">MRI and Segmentation Results</h2><p class="table-desc">All views preserve the uploaded slice dimensions and orientation.</p></div>
         <div class="result-image-grid">
-          <article class="result-image-card"><h3>Original MRI</h3><p>Source slice analyzed by the active model.</p><div class="result-image-frame"><img id="xai-original" alt="Original MRI used for analysis"></div><p id="xai-original-note" class="image-load-note" hidden></p></article>
-          <article class="result-image-card"><h3>Annotated MRI</h3><p>Model-predicted foreground with component labels.</p><div class="result-image-frame"><img id="annotated" alt="Annotated MRI with predicted tumor boundaries"></div><p id="annotated-note" class="image-load-note" hidden></p></article>
-          <article class="result-image-card"><h3>Tumor Segmentation Mask</h3><p>Binary foreground mask used for component measurements.</p><div class="result-image-frame"><img id="xai-segmentation" alt="Binary segmentation mask predicted by the model"></div><p id="xai-segmentation-note" class="image-load-note" hidden></p></article>
-          <article class="result-image-card"><h3>Tumor Boundary Visualization</h3><p>Retained component boundaries over the original MRI.</p><div class="result-image-frame"><img id="boundary-image" alt="Tumor component boundaries over the MRI"></div><p id="boundary-image-note" class="image-load-note" hidden></p></article>
+          <article class="result-image-card" title="Source slice analyzed by the active model."><h3>Original MRI</h3><div class="result-image-frame"><img id="xai-original" alt="Original MRI used for analysis"></div><p id="xai-original-note" class="image-load-note" hidden></p></article>
+          <article class="result-image-card" title="Model-predicted foreground with component labels."><h3>Annotated MRI</h3><div class="result-image-frame"><img id="annotated" alt="Annotated MRI with predicted tumor boundaries"></div><p id="annotated-note" class="image-load-note" hidden></p></article>
+          <article class="result-image-card" title="Binary foreground mask used for component measurements."><h3>Tumor Segmentation Mask</h3><div class="result-image-frame"><img id="xai-segmentation" alt="Binary segmentation mask predicted by the model"></div><p id="xai-segmentation-note" class="image-load-note" hidden></p></article>
+          <article class="result-image-card" title="Retained component boundaries over the original MRI."><h3>Tumor Boundary</h3><div class="result-image-frame"><img id="boundary-image" alt="Tumor component boundaries over the MRI"></div><p id="boundary-image-note" class="image-load-note" hidden></p></article>
         </div>
         <p id="warning" class="warning-alert"></p>
+      </section>
+
+      <section class="card result-section" aria-labelledby="xai-results-title">
+        <div class="card-header-simple"><h2 id="xai-results-title">Explainable AI Visualizations</h2><p class="table-desc">Attribution views explain the model score and remain distinct from the segmentation mask.</p></div>
+        <p id="xai-overall-status" class="xai-overall-status" aria-live="polite"></p>
+        <div class="result-image-grid xai-grid">
+          <article class="result-image-card" title="Decoder features weighted by gradients of the predicted foreground logits."><h3>Grad-CAM</h3><div class="result-image-frame"><img id="xai-gradcam" alt="Grad-CAM attribution overlay" hidden><p id="xai-gradcam-note" class="xai-note"></p></div></article>
+          <article class="result-image-card" title="Pixel sensitivity of the predicted foreground score to MRI input values."><h3>Input Gradient</h3><div class="result-image-frame"><img id="xai-heatmap" alt="Input gradient attribution overlay" hidden><p id="xai-heatmap-note" class="xai-note"></p></div></article>
+          <article class="result-image-card" title="Local surrogate contributions assigned to SLIC MRI superpixels."><h3>LIME Explanation</h3><div class="result-image-frame"><img id="xai-lime" alt="LIME superpixel attribution overlay" hidden><p id="xai-lime-note" class="xai-note"></p></div></article>
+          <article class="result-image-card" title="Sampled KernelSHAP contribution estimates for MRI superpixels."><h3>SHAP Importance</h3><div class="result-image-frame"><img id="xai-shap" alt="KernelSHAP superpixel attribution overlay" hidden><p id="xai-shap-note" class="xai-note"></p></div></article>
+        </div>
+        <div id="xai-method-status" class="xai-method-status" aria-live="polite"></div>
+        <p id="xai-limitations" class="xai-limitations"></p>
       </section>
 
       <!-- Main Two-Column Layout -->
@@ -463,19 +476,6 @@
           </section>
         </div>
       </div>
-
-      <section class="card result-section" aria-labelledby="xai-results-title">
-        <div class="card-header-simple"><h2 id="xai-results-title">Explainable AI Visualizations</h2><p class="table-desc">Attribution views explain the model score and remain distinct from the segmentation mask.</p></div>
-        <p id="xai-overall-status" class="xai-overall-status" aria-live="polite"></p>
-        <div class="result-image-grid xai-grid">
-          <article class="result-image-card"><h3>Grad-CAM</h3><p>Decoder features weighted by gradients of the predicted foreground logits.</p><div class="result-image-frame"><img id="xai-gradcam" alt="Grad-CAM attribution overlay" hidden><p id="xai-gradcam-note" class="xai-note"></p></div></article>
-          <article class="result-image-card"><h3>Input Gradient Heatmap</h3><p>Pixel sensitivity of the predicted foreground score to MRI input values.</p><div class="result-image-frame"><img id="xai-heatmap" alt="Input gradient attribution overlay" hidden><p id="xai-heatmap-note" class="xai-note"></p></div></article>
-          <article class="result-image-card"><h3>LIME Explanation</h3><p>Local surrogate contributions assigned to SLIC MRI superpixels.</p><div class="result-image-frame"><img id="xai-lime" alt="LIME superpixel attribution overlay" hidden><p id="xai-lime-note" class="xai-note"></p></div></article>
-          <article class="result-image-card"><h3>SHAP Feature Importance</h3><p>Sampled KernelSHAP contribution estimates for MRI superpixels.</p><div class="result-image-frame"><img id="xai-shap" alt="KernelSHAP superpixel attribution overlay" hidden><p id="xai-shap-note" class="xai-note"></p></div></article>
-        </div>
-        <div id="xai-method-status" class="xai-method-status" aria-live="polite"></div>
-        <p id="xai-limitations" class="xai-limitations"></p>
-      </section>
 
       <section class="card explanation-section" aria-labelledby="segmentation-explanation-title">
         <div class="card-header-simple"><h2 id="segmentation-explanation-title">Segmentation Explanation</h2><p class="table-desc">Measurements below are calculated from the model's retained connected components.</p></div>

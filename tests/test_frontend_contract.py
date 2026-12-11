@@ -31,7 +31,7 @@ def test_analysis_dashboard_has_unique_result_and_conclusion_targets():
 
 def test_image_grid_is_responsive_and_preserves_aspect_ratio():
     css = (ROOT / "frontend" / "css" / "style.css").read_text(encoding="utf-8")
-    assert "grid-template-columns: repeat(3, minmax(0, 1fr))" in css
+    assert "grid-template-columns: repeat(4, minmax(0, 1fr))" in css
     assert "@media (max-width: 1000px)" in css
     assert "@media (max-width: 650px)" in css
     assert "object-fit: contain" in css
